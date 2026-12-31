@@ -1,0 +1,213 @@
+{
+  "info": {
+    "_postman_id": "f5709a77-d8a7-41de-b929-f100caaa5a0f",
+    "name": "DummyJSON Authentication API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60263712",
+    "_collection_link": "https://go.postman.co/collection/60263712-f5709a77-d8a7-41de-b929-f100caaa5a0f?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01-Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const schema={",
+              "    \"type\": \"object\",",
+              "    required:[\"accessToken\",\"refreshToken\",\"id\",\"username\"],",
+              "    ",
+              "    \"properties\": {",
+              "        \"id\": { ",
+              "            \"type\": \"number\" ",
+              "            },",
+              "",
+              "        \"username\": {",
+              "            \"type\": \"string\"",
+              "        },",
+              "        \"accessToken\": {",
+              "            \"type\": \"string\"",
+              "        },",
+              "        \"refreshToken\": {",
+              "            \"type\": \"string\"",
+              "        }",
+              "    }",
+              "}",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const response = pm.response.json();",
+              "pm.test(\"login success\",()=>{",
+              "    ",
+              "    pm.expect(response.accessToken).to.not.be.null;",
+              "    pm.expect(response.refreshToken).to.not.be.null;",
+              "    pm.expect(response.id).to.be.a('number');",
+              "    pm.expect(response.username).to.be.a('string');",
+              "    pm.expect(response.email).to.contains('@');",
+              "    pm.expect(response.firstName).to.equal('Emily')",
+              "",
+              "",
+              "})",
+              "pm.environment.set(\"accessToken\", response.accessToken);",
+              "pm.environment.set(\"refreshToken\", response.refreshToken);",
+              "pm.test(\"Response is valid JSON Schema\", function () {      ",
+              "pm.expect(response).to.be.jsonSchema(schema);",
+              "})"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"username\":\"emilys\",\r\n    \"password\":\"emilyspass\",\r\n    \"expiresInMins\": 30\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/auth/login",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02-get Current User",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var response = pm.response.json();",
+              "console.log(response)",
+              "console.log(pm.response.code);",
+              "console.log(pm.response.responseTime);",
+              "console.log(pm.response.status);",
+              "",
+              "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+              "",
+              "pm.test('validate username',()=>{",
+              "    pm.expect(response.username).to.eql('emilys');  ",
+              "",
+              "})",
+              "pm.test('validate user id',()=>{",
+              "    pm.expect(response.id).to.eql(1);  ",
+              "})"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.cookies.jar().clear(",
+              "    \"https://dummyjson.com\",",
+              "    function (error) {",
+              "        if (error) {",
+              "            console.log(\"Cookie clearing failed:\", error);",
+              "        } else {",
+              "            console.log(\"Cookies cleared successfully\");",
+              "        }",
+              "    }",
+              ");"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseURL}}/auth/me",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "auth",
+            "me"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Refresh Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var response = pm.response.json();",
+              "",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Access token is present\", function () {",
+              "    pm.expect(response.accessToken).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "pm.test(\"Refresh token is present\", function () {",
+              "    pm.expect(response.refreshToken).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "",
+              "// Update environment variables",
+              "pm.environment.set(\"accessToken\", response.accessToken);",
+              "pm.environment.set(\"refreshToken\", response.refreshToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"refreshToken\": \"{{refreshToken}}\",\r\n    \"expiresInMins\": 30\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseURL}}/auth/refresh",
+          "host": [
+            "{{baseURL}}"
+          ],
+          "path": [
+            "auth",
+            "refresh"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
