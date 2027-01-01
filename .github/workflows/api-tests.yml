@@ -43,3 +43,12 @@ jobs:
           name: playwright-api-report
           path: Playwright/playwright-report/
           retention-days: 7
+      - name: Check generated report
+        if: always()
+        run: |
+          echo "Current directory:"
+          pwd
+          echo "Report files:"
+          find . -name index.html
+          echo "Playwright report directory:"
+          ls -la Playwright/playwright-report/ || true      

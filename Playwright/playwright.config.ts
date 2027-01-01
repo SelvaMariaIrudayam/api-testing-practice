@@ -7,7 +7,10 @@ export default defineConfig(
         workers:4,
         reporter: [
             ['list'],
-            ['html',{open:'never'}]
+            ['html',{
+                outputFolder: 'playwright-report',
+                open:'never'
+            }]
 
         ],
         use:{
