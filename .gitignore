@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Playwright results
+test-results/
+playwright-report/
+
+# Environment files
+*.env
+
+# Debug
+playwright/.cache/
