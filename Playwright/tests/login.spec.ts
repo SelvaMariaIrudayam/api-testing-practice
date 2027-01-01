@@ -5,37 +5,56 @@ import path from 'path';
 import { existsSync, readFileSync } from 'node:fs';
 
 
-// 1. Environment configuration (outside test)
+// 1. Environment configuration
+console.log('Selected environment:', process.env.TEST_ENV);
+
 const environment = process.env.TEST_ENV || 'qa';
-const envPath = path.resolve(process.cwd(), 'Playwright', `${environment}.env`);
 
-console.log('File exists:', existsSync(envPath));
-
-const fileContent = readFileSync(envPath, 'utf8');
-
-console.log('File content:', JSON.stringify(fileContent));
-
-const result = dotenv.config(
-    {
-        path: envPath,
-        override: true
-    }
+// login.spec.ts is inside Playwright/tests.
+// Go one folder up to Playwright and locate the environment file.
+const envPath = path.resolve(
+    __dirname,
+    '..',
+    `${environment}.env`
 );
 
-console.log('Env file:', envPath);
-console.log('Loaded variables:', result.parsed);
+const result = dotenv.config({
+    path: envPath,
+    override: true
+});
+
+if (result.error) {
+   if (result.error) {
+    throw new Error(
+        `❌ Environment '${environment}' configuration failed. ` +
+        `Missing file: ${environment}.env. ` +
+        `Please create this file before running the tests.`
+    );
+}
+}
+
+console.log('Environment file:', envPath);
+console.log('Loaded variable names:', Object.keys(result.parsed ?? {}));
+ const baseURL = process.env.BASE_URL;
+    const userName = process.env.USERNAME;
+    const passWord = process.env.PASSWORD;
+
 
 test('Login API-valid credentials', async ({ request }) => {
     //1.Login API
-    const baseURL = process.env.BASE_URL;
-    const userName = process.env.USERNAME;
-    const passWord = process.env.PASSWORD;
+    // const baseURL = process.env.BASE_URL;
+    // const userName = process.env.USERNAME;
+    // const passWord = process.env.PASSWORD;
 
     // console.log(`baseURL: ${baseURL} userName:${userName} password:${passWord}`)
 
     console.log(`baseURL: ${baseURL}`);
     console.log(`userName: ${userName}`);
     console.log(`password configured: ${!!passWord}`);
+
+    if (!baseURL || !userName || !passWord) {
+        throw new Error('Missing required environment variables. Check the selected .env file.');
+    }
     const loginResponse = await request.post(`${baseURL}/auth/login`, {
         data: {
             username: userName,
@@ -80,7 +99,7 @@ test('get userDetails with invalid credentials', async ({ request }) => {
 
     const token = 'invalid token'
 
-    const invalidResponse = await request.get('/auth/me',
+    const invalidResponse = await request.get(`${baseURL}/auth/me`,
         {
             headers: {
                 Authorization: `Bearer ${token}`
@@ -95,7 +114,7 @@ test('get userDetails with invalid credentials', async ({ request }) => {
 //get current user details with missing token
 //objective:confirm that the request witout token won't be received user details,will throw 401 error
 test('get user details without a token', async ({ request }) => {
-    const invalidUserResponse = await request.get('/auth/me');
+    const invalidUserResponse = await request.get(`${baseURL}/auth/me`);
     //validate the status code
     expect(invalidUserResponse.status()).toBe(401)
 
@@ -117,11 +136,11 @@ test('Refresh access token using refresh token', async ({ request }) => {
 
     // STEP 1: Login
     const loginResponse = await request.post(
-        '/auth/login',
+        `${baseURL}/auth/login`,
         {
             data: {
-                username: 'emilys',
-                password: 'emilyspass',
+                username: userName,
+                password: passWord,
                 expiresInMins: 30
             }
         }
@@ -138,7 +157,7 @@ test('Refresh access token using refresh token', async ({ request }) => {
 
     // STEP 3: Call refresh API
     const refreshResponse = await request.post(
-        'https://dummyjson.com/auth/refresh',
+        `${baseURL}/auth/refresh`,
         {
             data: {
                 refreshToken: refreshToken,
@@ -151,8 +170,8 @@ test('Refresh access token using refresh token', async ({ request }) => {
     expect(refreshResponse.status()).toBe(200);
 
     const refreshBody = await refreshResponse.json();
-    console.log(refreshBody)
-    console.log('Refresh API response:', JSON.stringify(refreshBody, null, 2));
+    // console.log(refreshBody)
+    // console.log('Refresh API response:', JSON.stringify(refreshBody, null, 2));
     //console.log(`Refresh API response:${refreshBody}`)
 
     //// Validate token fields
@@ -169,7 +188,7 @@ test('Refresh access token using refresh token', async ({ request }) => {
     const newAccessToken = refreshBody.accessToken;
 
     const userResponse = await request.get(
-        'https://dummyjson.com/auth/me',
+        `${baseURL}/auth/me`,
         {
             headers: {
                 Authorization: `Bearer ${newAccessToken}`
@@ -181,7 +200,7 @@ test('Refresh access token using refresh token', async ({ request }) => {
 
     const userBody = await userResponse.json();
 
-    expect(userBody.username).toBe('emilys');
+    expect(userBody.username).toBe(userName);
     expect(userBody.id).toBe(1);
 
 

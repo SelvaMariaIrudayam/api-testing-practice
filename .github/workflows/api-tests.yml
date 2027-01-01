@@ -1,0 +1,45 @@
+
+name: Playwright API Tests
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+
+    env:
+      TEST_ENV: qa
+      BASE_URL: ${{ secrets.BASE_URL }}
+      USERNAME: ${{ secrets.API_USERNAME }}
+      PASSWORD: ${{ secrets.API_PASSWORD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Playwright API tests
+        run: npm run test:qa
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-api-report
+          path: Playwright/playwright-report/
+          retention-days: 7
