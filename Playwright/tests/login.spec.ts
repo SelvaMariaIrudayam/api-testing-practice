@@ -20,21 +20,34 @@ const envPath = path.resolve(
 
 const result = dotenv.config({
     path: envPath,
-    override: true
+    override: false
 });
 
-if (result.error) {
-   if (result.error) {
+// Check whether the required variables are available.
+if (
+    !process.env.BASE_URL ||
+    !process.env.USERNAME ||
+    !process.env.PASSWORD
+) {
     throw new Error(
-        `❌ Environment '${environment}' configuration failed. ` +
-        `Missing file: ${environment}.env. ` +
-        `Please create this file before running the tests.`
+        `Environment configuration failed for '${environment}'. ` +
+        `Required variables BASE_URL, USERNAME and PASSWORD are missing.`
     );
 }
-}
 
-console.log('Environment file:', envPath);
-console.log('Loaded variable names:', Object.keys(result.parsed ?? {}));
+// console.log(`Environment '${environment}' configured successfully.`);
+// if (result.error) {
+//    if (result.error) {
+//     throw new Error(
+//         `❌ Environment '${environment}' configuration failed. ` +
+//         `Missing file: ${environment}.env. ` +
+//         `Please create this file before running the tests.`
+//     );
+// }
+// }
+
+// console.log('Environment file:', envPath);
+// console.log('Loaded variable names:', Object.keys(result.parsed ?? {}));
  const baseURL = process.env.BASE_URL;
     const userName = process.env.USERNAME;
     const passWord = process.env.PASSWORD;
